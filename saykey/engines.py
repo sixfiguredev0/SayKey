@@ -59,6 +59,22 @@ def wav_bytes(samples, rate):
     return buffer.getvalue()
 
 
+class DeepgramError(RuntimeError):
+    """A Deepgram error that is safe to display without provider response data."""
+
+
+def deepgram_http_error(status):
+    if status in (401, 403):
+        message = "Check the Deepgram API key and its permissions."
+    elif status in (402, 429):
+        message = "Check Deepgram usage limits or billing."
+    elif status >= 500:
+        message = "Deepgram is temporarily unavailable."
+    else:
+        message = "Deepgram declined the transcription request."
+    return DeepgramError(f"{message} (HTTP {status})")
+
+
 class Deepgram:
     """One kept-alive HTTPS connection, warmed up when recording starts so the upload is quick."""
 
@@ -72,13 +88,24 @@ class Deepgram:
     def warm_up(self):
         with self.lock:
             try:
-                if self.connection is None:
-                    self.connection = http.client.HTTPSConnection(self.HOST, timeout=4)
-                    self.connection.connect()
+                self.connect()
                 self.reachable = True
-            except OSError:  # no network: the recording goes straight to Whisper
-                self.connection = None
+            except (OSError, http.client.HTTPException):
+                self.close()
                 self.reachable = False
+            return self.reachable
+
+    def connect(self):
+        if self.connection is None:
+            self.connection = http.client.HTTPSConnection(self.HOST, timeout=4)
+        if self.connection.sock is None:
+            self.connection.timeout = 4
+            self.connection.connect()
+
+    def close(self):
+        connection, self.connection = self.connection, None
+        if connection is not None:
+            connection.close()
 
     def transcribe(self, key, samples, rate, language):
         params = "model=nova-3&smart_format=true&punctuate=true"
@@ -86,21 +113,32 @@ class Deepgram:
         body = wav_bytes(samples, rate)
         headers = {"Authorization": f"Token {key}", "Content-Type": "audio/wav"}
         with self.lock:
-            for attempt in range(2):  # a kept-alive socket may have been closed by the server
+            # Only retry connection establishment. After sending a POST, the provider
+            # may have accepted the audio even when no response reaches SayKey.
+            for attempt in range(2):
                 try:
-                    if self.connection is None:
-                        self.connection = http.client.HTTPSConnection(self.HOST, timeout=4)
-                    self.connection.timeout = 10 + len(samples) / rate / 4
-                    self.connection.request("POST", f"/v1/listen?{params}", body, headers)
-                    response = self.connection.getresponse()
-                    data = response.read()
+                    self.connect()
                     break
                 except (OSError, http.client.HTTPException):
-                    if self.connection is not None:
-                        self.connection.close()
-                    self.connection = None
+                    self.close()
                     if attempt:
-                        raise
-        if response.status != 200:
-            raise RuntimeError(f"Deepgram error {response.status}: {data[:200].decode(errors='replace')}")
-        return json.loads(data)["results"]["channels"][0]["alternatives"][0]["transcript"].strip()
+                        raise DeepgramError("Could not connect to Deepgram.") from None
+            timeout = 10 + len(samples) / rate / 4
+            try:
+                self.connection.timeout = timeout
+                self.connection.sock.settimeout(timeout)
+                self.connection.request("POST", f"/v1/listen?{params}", body, headers)
+                response = self.connection.getresponse()
+                if response.status != 200:
+                    self.close()
+                    raise deepgram_http_error(response.status)
+                data = response.read()
+            except (OSError, http.client.HTTPException) as error:
+                self.close()
+                message = ("Deepgram took too long to respond." if isinstance(error, TimeoutError)
+                           else "Deepgram's connection was interrupted.")
+                raise DeepgramError(message) from None
+        try:
+            return json.loads(data)["results"]["channels"][0]["alternatives"][0]["transcript"].strip()
+        except (AttributeError, IndexError, KeyError, TypeError, ValueError):
+            raise DeepgramError("Deepgram returned an unreadable transcript.") from None

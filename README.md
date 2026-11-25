@@ -1,6 +1,6 @@
 # SayKey
 
-**Press a key, talk, paste.** SayKey is a tiny Windows dictation app. It waits in the system tray and opens a frosted-glass popup when you press **Ctrl+Alt+O**. When you stop talking, your words are on the clipboard about 1.4 seconds later.
+**Press a key, talk, paste.** SayKey is a Windows dictation app. Press **Ctrl+Alt+O** to open the popup and start recording. Press it again to stop and review the transcript in the editable box.
 
 ![SayKey demo: press Ctrl+Alt+O, talk, and the transcript is copied to the clipboard](docs/demo.gif)
 
@@ -11,16 +11,18 @@ Dictation should be as quick as a keyboard shortcut. The tools I tried were paid
 | Constraint | How SayKey meets it |
 |---|---|
 | **Fast** | Deepgram nova-3, with the HTTPS connection opened while you are still talking. Measured: about 1.4 s from stop to text for a 6.5 s clip. |
-| **Never stuck offline** | If Deepgram can't be reached, SayKey shows one notification and transcribes locally with Whisper. |
+| **Offline transcription** | If Deepgram can't be reached, SayKey uses Whisper when the selected model is installed. |
 | **Invisible when idle** | 0% CPU and a 2 MB working set while it waits for the hotkey. |
 
 ## Features
 
 - **Global hotkey:** Ctrl+Alt+O starts and stops recording from any app.
-- **Auto-copy:** the transcript goes to the clipboard as soon as it's ready. Switch windows and paste when the taskbar button flashes.
-- **Live waveform:** a recording timer and waveform while you talk, and a sweep while it transcribes.
+- **Copy and close:** click **Copy** for the full edited transcript, or press **Ctrl+C** to copy a selection or the full text. Manual copy closes the popup. Optional auto-copy copies the result as soon as it's ready and leaves the popup open for review.
+- **Optional ChatGPT cleanup:** use the selected eligible ChatGPT account to lightly edit the transcript. The original stays available in the popup after successful cleanup.
+- **Live waveform:** a recording timer and waveform while you talk, and a sweep while it transcribes. SayKey transcribes the captured audio when a recording reaches five minutes.
 - **Keyboard shortcuts in the popup:** Ctrl+C copies everything (or just your selection), Ctrl+S saves a `.txt` to the Desktop, and Esc closes the popup (or discards a recording).
-- **Tray menu:** engine, language (English, Bulgarian, auto-detect), Whisper model (small or base), auto-copy, start with Windows, Deepgram key, and offline model download.
+- **Settings:** right-click the tray icon and choose **Settings…**. Use General for startup, auto-copy, and popup animations, Transcription for speech engines and languages, and Accounts for ChatGPT.
+- **Popup transitions:** the popup fades in and out, including after manual Copy. Turn off popup animations in General for immediate dismissal. SayKey follows the Windows Animation effects setting.
 - **Accessibility:** follows the Windows "Animation effects" setting, and the mic button is labelled for screen readers.
 
 ## Install
@@ -33,6 +35,10 @@ Dictation should be as quick as a keyboard shortcut. The tools I tried were paid
 4. Optional: choose **Download offline Whisper model** (about 480 MB) so the offline fallback works.
 
 Without a Deepgram key, SayKey uses offline Whisper only.
+
+### ChatGPT cleanup
+
+Open the tray's **Accounts** menu and choose **Continue with ChatGPT**. Complete browser sign-in and allow ChatGPT plan usage. You can connect more than one account and choose which to use for the next recording. Enable cleanup in the tray when you want it. Cleanup uses the selected account's eligible allowance and falls back to the original transcript if unavailable. See [OpenAI's plan-usage guide](https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites).
 
 ### From source
 
@@ -59,13 +65,17 @@ flowchart LR
     D -- yes --> DG[Deepgram nova-3]
     D -- no --> WH[faster-whisper on the CPU]
     DG -- error --> WH
-    DG --> C[Clipboard and popup]
-    WH --> C
+    DG --> T{ChatGPT cleanup enabled?}
+    WH --> T
+    T -- yes --> AI[Clean up transcript text]
+    T -- no --> C[Editable popup]
+    AI --> C
+    C --> X[Manual Copy closes popup]
 ```
 
 A few decisions worth calling out:
 
-- **The connection check is free.** When recording starts, SayKey opens the HTTPS connection to Deepgram on a background thread. If that works, the TLS handshake is already done and the upload starts immediately when you stop. If it fails, SayKey starts loading Whisper while you are still speaking, so the offline path takes about 2 s instead of about 7 s.
+- SayKey warms up its Deepgram connection while you record. If the connection is unavailable, it starts loading the selected Whisper model while you speak.
 - **Whisper is loaded only when it's needed.** The model takes about 350 MB of RAM, so it stays on disk while Deepgram is reachable and is unloaded again once Deepgram works.
 - **Idle memory goes back to Windows.** When the popup hides, SayKey hands its working set back to Windows (`EmptyWorkingSet`). Pages come back in a fraction of a second on the next hotkey.
 - **It's built on Win32 directly:** `RegisterHotKey` for the global shortcut, the acrylic blur effect (`SetWindowCompositionAttribute`) for the glass, and DWM rounded corners.
@@ -84,9 +94,10 @@ A few decisions worth calling out:
 
 ## Privacy
 
-- With the Deepgram engine, your recording is sent to Deepgram's API over HTTPS. With "Whisper only", audio never leaves your PC.
+- With the Deepgram engine, your recording is sent to Deepgram's API over HTTPS. With **Local transcription (Whisper)**, audio stays on your PC.
+- When ChatGPT cleanup is enabled, SayKey sends the transcript to OpenAI. ChatGPT account tokens are protected using Windows DPAPI.
 - Audio is kept in memory only and never written to disk.
-- Your API key lives in `%APPDATA%\SayKey\config.json` on your machine, never in this repository. The `DEEPGRAM_API_KEY` environment variable overrides it.
+- SayKey encrypts saved Deepgram keys with Windows DPAPI. A key from an older version is encrypted the next time settings are saved. The `DEEPGRAM_API_KEY` environment variable overrides the saved key for the running app.
 
 ## Development
 
