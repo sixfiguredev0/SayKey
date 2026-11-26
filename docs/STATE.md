@@ -1,6 +1,6 @@
 # State
 
-**Updated:** 2026-11-26, session "Wispr roadmap" (wrap done by hand, see session log).
+**Updated:** 2026-11-26, session "Wispr roadmap", by /claudeos:wrap.
 Rewrite this file at the end of every session. Keep it short: it is read at the start of every session.
 
 ## Live right now
@@ -14,11 +14,9 @@ Rewrite this file at the end of every session. Keep it short: it is read at the 
 
 | Branch | What | Released? | Pushed? |
 |---|---|---|---|
-| `main` | 1.1.0 + claudeos docs + QA audit + new DIRECTION/ROADMAP + P1 brief | `v1.1.0` is the last tag | **no** (local only, waiting for Yasen's OK) |
-| `output/paste` | P1, same as `main` so far: scoped in [`P1_PASTE_BRIEF.md`](P1_PASTE_BRIEF.md), no code yet | no | no |
-| `ops/session-os` | merged into `main`, can be deleted | n/a | no |
-
-Local `v1.1.0` tag is missing (exists on origin only); `git fetch --tags` fixes it.
+| `main` | 1.1.0 + claudeos docs + QA audit + new DIRECTION/ROADMAP + P1 brief | `v1.1.0` is the last tag | yes (2026-11-26) |
+| `output/paste` | P1, same as `main` so far: scoped in [`P1_PASTE_BRIEF.md`](P1_PASTE_BRIEF.md), no code yet | no | yes |
+| `ops/session-os` | merged into `main`, local only, can be deleted | n/a | no |
 
 ## Backlog (in order): see [`ROADMAP.md`](ROADMAP.md)
 
@@ -31,7 +29,6 @@ Local `v1.1.0` tag is missing (exists on origin only); `git fetch --tags` fixes 
 
 ## Open questions for Yasen
 
-- Push `main` and `output/paste` to GitHub?
 - `SayKey - codex/` next to this repo is another copy (not git). Keep, or delete?
 
 ## Known issues and risks
