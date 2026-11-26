@@ -25,4 +25,4 @@ Turn SayKey into a Wispr Flow alternative Yasen uses daily: inventory, compare, 
 - Decide on the `SayKey - codex/` copy.
 
 ## System friction
-- `/claudeos:wrap` was not available as a skill in this session, so the wrap was done by hand from CLAUDE.md. The SessionStart hook pointed at the SignalDoNikude STATE because the session opened in that folder.
+- `/claudeos:wrap` is user-run only (Yasen turned off auto-run on purpose). The session should have asked Yasen to run it instead of wrapping by hand from CLAUDE.md. The SessionStart hook pointed at the SignalDoNikude STATE because the session opened in that folder.
