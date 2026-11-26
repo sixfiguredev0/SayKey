@@ -1,0 +1,2 @@
+{ "version": 1, "root": ".", "docs": "docs",
+  "guarded": ["docs/DIRECTION.md"], "merge": "finished-or-docs", "release": "tag-deploy" }
