@@ -33,4 +33,4 @@ Rewrite this file at the end of every session. Keep it short: it is read at the 
 
 ## Recent sessions (last 5)
 
-- 2026-11-25: session-os set up (/os-init), no session log.
+- 2026-11-25: claudeos (then named session-os) set up (/os-init), no session log.

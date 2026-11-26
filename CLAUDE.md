@@ -1,4 +1,4 @@
-## Session protocol (session-os)
+## Session protocol (claudeos)
 
 Work happens in **one session per workstream**. These files carry the memory between sessions:
 
@@ -23,4 +23,4 @@ Work happens in **one session per workstream**. These files carry the memory bet
 - If the task would change DIRECTION or an active DECISION, **stop and ask Yasen**. If he agrees, record a new decision. If he doesn't, don't do it.
 - Verify before calling anything done: run it, test it, look at it. Say plainly what you could not verify.
 
-**End:** Yasen types `/wrap` (the session-os skill). Parallel sessions wrap one at a time, never at once.
+**End:** Yasen types `/wrap` (the claudeos skill). Parallel sessions wrap one at a time, never at once.

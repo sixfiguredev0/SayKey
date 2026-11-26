@@ -3,7 +3,7 @@
 This log is append-only. Never edit an old entry: to change one, add a new entry that supersedes it and set the old entry's status to `superseded by D-0xx`.
 Format: `## D-0xx: title`, then **Date**, **Status**, **Decision**, **Why**.
 
-## D-001: Project runs on the session-os session system
+## D-001: Project runs on the claudeos session system
 - **Date:** 2026-11-25. **Status:** active.
 - **Decision:** sessions follow the protocol in `CLAUDE.md`: STATE read at start, one workstream per session, `/wrap` at the end.
 - **Why:** every new session knows where the project stands without old chat history, and the direction can't drift silently.
